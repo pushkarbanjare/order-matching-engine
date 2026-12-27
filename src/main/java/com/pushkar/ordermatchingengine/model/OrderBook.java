@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.TreeMap;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.stream.Collectors;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -41,8 +42,8 @@ public class OrderBook {
         TreeMap<BigDecimal, Queue<Order>> oppositeBook = incoming.getSide() == OrderSide.BUY ? sellOrders : buyOrders;
         while(incoming.getQuantity().compareTo(BigDecimal.ZERO) > 0 && !oppositeBook.isEmpty()) {
             BigDecimal bestPrice = oppositeBook.firstKey();
-            boolean priceCrossess = incoming.getSide() == OrderSide.BUY ? incoming.getPrice().compareTo(bestPrice) >= 0 : incoming.getPrice().compareTo(bestPrice) <= 0; 
-            if(!priceCrossess) break;
+            boolean priceCrosses = incoming.getSide() == OrderSide.BUY ? incoming.getPrice().compareTo(bestPrice) >= 0 : incoming.getPrice().compareTo(bestPrice) <= 0; 
+            if(!priceCrosses) break;
 
             Queue<Order> queue = oppositeBook.get(bestPrice);
             Order resting = queue.peek();
@@ -107,5 +108,37 @@ public class OrderBook {
         } finally {
             lock.unlock();
         }
+    }
+
+    public List<PriceLevel> getBidDepth() {
+        lock.lock();
+        try {
+            return buildDepth(buyOrders);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    public List<PriceLevel> getAskDepth() {
+        lock.lock();
+        try {
+            return buildDepth(sellOrders);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private List<PriceLevel> buildDepth(TreeMap<BigDecimal, Queue<Order>> book) {
+        return book.entrySet().stream()
+                .map(entry -> new PriceLevel(entry.getKey(), sumQuantity(entry.getValue())))
+                .collect(Collectors.toList());
+    }
+
+    private BigDecimal sumQuantity(Queue<Order> queue) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (Order order : queue) {
+            total = total.add(order.getQuantity());
+        }
+        return total;
     }
 }

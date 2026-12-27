@@ -21,6 +21,7 @@ import com.pushkar.ordermatchingengine.entity.TradeEntity;
 import com.pushkar.ordermatchingengine.model.CancelResult;
 import com.pushkar.ordermatchingengine.model.Order;
 import com.pushkar.ordermatchingengine.model.OrderBook;
+import com.pushkar.ordermatchingengine.model.PriceLevel;
 import com.pushkar.ordermatchingengine.model.Trade;
 import com.pushkar.ordermatchingengine.repository.TradeRepository;
 import com.pushkar.ordermatchingengine.service.OrderBookService;
@@ -92,5 +93,16 @@ public class OrderController {
     @GetMapping("/{symbol}/trades")
     public ResponseEntity<List<TradeEntity>> getTradeHistory(@PathVariable String symbol) {
         return ResponseEntity.ok(tradeRepository.findBySymbolOrderByExecutedAtDesc(symbol));
+    }
+
+    @GetMapping("/{symbol}/depth")
+    public ResponseEntity<Map<String, List<PriceLevel>>> getMarketDepth(@PathVariable String symbol) {
+        OrderBook book = orderBookService.getBook(symbol);
+        if (book == null) return ResponseEntity.notFound().build();
+
+        Map<String, List<PriceLevel>> depth = new HashMap<>();
+        depth.put("bids", book.getBidDepth());
+        depth.put("asks", book.getAskDepth());
+        return ResponseEntity.ok(depth);
     }
 }
