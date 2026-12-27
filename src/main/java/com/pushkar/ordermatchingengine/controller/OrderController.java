@@ -26,7 +26,9 @@ import com.pushkar.ordermatchingengine.repository.TradeRepository;
 import com.pushkar.ordermatchingengine.service.OrderBookService;
 
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RestController 
 @RequestMapping("/api/orders")
 public class OrderController {
@@ -40,8 +42,11 @@ public class OrderController {
 
     @PostMapping 
     public ResponseEntity<Map<String, Object>> submitOrder(@Valid @RequestBody OrderRequest request) {
-        Order order = new Order(request.getSymbol(), request.getSide(), request.getPrice(), request.getQuantity(), request.getOwnerId());
-        List<Trade> trades = orderBookService.submitOrder(order);
+    Order order = new Order(request.getSymbol(), request.getSide(), request.getPrice(), request.getQuantity(), request.getOwnerId());
+    log.info("Order submitted: orderId={}, ownerId={}, symbol={}, side={}, price={}, quantity={}", order.getOrderId(), order.getOwnerId(), order.getSymbol(), order.getSide(), order.getPrice(), order.getQuantity());
+
+    List<Trade> trades = orderBookService.submitOrder(order);
+    log.info("Order {} resulted in {} trade(s)", order.getOrderId(), trades.size());
 
         for(Trade trade : trades) {
             tradeRepository.save(new TradeEntity(
@@ -65,6 +70,7 @@ public class OrderController {
     @DeleteMapping("/{symbol}/{orderId}")
     public ResponseEntity<Void> cancelOrder(@PathVariable String symbol, @PathVariable String orderId, @RequestParam String ownerId) {
         CancelResult result = orderBookService.cancelOrder(symbol, orderId, ownerId);
+        log.info("Cancel attempt: symbol={}, orderId={}, ownerId={}, result={}", symbol, orderId, ownerId, result);
         return switch (result) {
             case SUCCESS -> ResponseEntity.noContent().build();
             case NOT_FOUND -> ResponseEntity.notFound().build();

@@ -11,6 +11,9 @@ import java.util.Queue;
 import java.util.TreeMap;
 import java.util.concurrent.locks.ReentrantLock;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 public class OrderBook {
     private final String symbol;
     private final TreeMap<BigDecimal, Queue<Order>> buyOrders = new TreeMap<>(Comparator.reverseOrder());
@@ -49,6 +52,7 @@ public class OrderBook {
             String sellOrderId = incoming.getSide() == OrderSide.SELL ? incoming.getOrderId() : resting.getOrderId();
 
             trades.add(new Trade(buyOrderId, sellOrderId, bestPrice, tradeQty));
+            log.info("Trade executed: symbol={}, qty={}, price={}, buyOrderId={}, sellOrderId={}", symbol, tradeQty, bestPrice, buyOrderId, sellOrderId);
             incoming.setQuantity(incoming.getQuantity().subtract(tradeQty));
             resting.setQuantity(resting.getQuantity().subtract(tradeQty));
 
