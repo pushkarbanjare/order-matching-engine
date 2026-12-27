@@ -66,11 +66,12 @@ public class OrderBook {
         orderIndex.put(order.getOrderId(), order);
     }
 
-    public boolean cancelOrder(String orderId) {
+    public CancelResult cancelOrder(String orderId, String ownerId) {
         lock.lock();
         try {
             Order order = orderIndex.get(orderId);
-            if(order == null) return false;
+            if(order == null) return CancelResult.NOT_FOUND;
+            if (!order.getOwnerId().equals(ownerId)) return CancelResult.FORBIDDEN;
 
             TreeMap<BigDecimal, Queue<Order>> book = order.getSide() == OrderSide.BUY ? buyOrders : sellOrders;
             Queue<Order> queue = book.get(order.getPrice());
@@ -80,17 +81,27 @@ public class OrderBook {
                 if(queue.isEmpty()) book.remove(order.getPrice());
             }
             orderIndex.remove(orderId);
-            return true;
+            return CancelResult.SUCCESS;
         } finally {
             lock.unlock();
         }
     }
     
     public BigDecimal getBestBidPrice() {
-        return buyOrders.isEmpty() ? null : buyOrders.firstKey();
+        lock.lock();
+        try {
+            return buyOrders.isEmpty() ? null : buyOrders.firstKey();
+        } finally {
+            lock.unlock();
+        }
     }
 
     public BigDecimal getBestAskPrice() {
-        return sellOrders.isEmpty() ? null : sellOrders.firstKey();
+        lock.lock();
+        try {
+            return sellOrders.isEmpty() ? null : sellOrders.firstKey();
+        } finally {
+            lock.unlock();
+        }
     }
 }

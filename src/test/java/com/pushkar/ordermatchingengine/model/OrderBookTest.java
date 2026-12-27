@@ -23,10 +23,10 @@ class OrderBookTest {
 
     @Test
     void shouldPartiallyFillIncomingOrderAgainstSmallerRestingOrder() {
-        Order sell1 = new Order("TATA", OrderSide.SELL, new BigDecimal("101.50"), new BigDecimal("20"));
+        Order sell1 = new Order("TATA", OrderSide.SELL, new BigDecimal("101.50"), new BigDecimal("20"), "trader-1");
         book.submitOrder(sell1);
 
-        Order buy1 = new Order("TATA", OrderSide.BUY, new BigDecimal("101.50"), new BigDecimal("35"));
+        Order buy1 = new Order("TATA", OrderSide.BUY, new BigDecimal("101.50"), new BigDecimal("35"), "trader-1");
         List<Trade> trades = book.submitOrder(buy1);
 
         assertEquals(1, trades.size(), "Exactly one trade should execute");
@@ -36,26 +36,22 @@ class OrderBookTest {
 
     @Test
     void shouldRespectTimePriorityAtSamePriceLevel() {
-        Order sellA = new Order("TATA", OrderSide.SELL, new BigDecimal("100.00"), new BigDecimal("10"));
-        Order sellB = new Order("TATA", OrderSide.SELL, new BigDecimal("100.00"), new BigDecimal("10"));
+        Order sellA = new Order("TATA", OrderSide.SELL, new BigDecimal("100.00"), new BigDecimal("10"), "trader-1");
+        Order sellB = new Order("TATA", OrderSide.SELL, new BigDecimal("100.00"), new BigDecimal("10"), "trader-1");
         book.submitOrder(sellA); // placed first
         book.submitOrder(sellB); // placed second, same price
-
-        Order buy1 = new Order("TATA", OrderSide.BUY, new BigDecimal("100.00"), new BigDecimal("10"));
+        Order buy1 = new Order("TATA", OrderSide.BUY, new BigDecimal("100.00"), new BigDecimal("10"), "trader-1");
         List<Trade> trades = book.submitOrder(buy1);
-
         assertEquals(1, trades.size());
         assertEquals(sellA.getOrderId(), trades.get(0).getSellOrderId(), "Older order (sellA) must match first, not sellB");
     }
 
     @Test
     void shouldNotMatchWhenPricesDoNotCross() {
-        Order sell1 = new Order("TATA", OrderSide.SELL, new BigDecimal("105.00"), new BigDecimal("10"));
+        Order sell1 = new Order("TATA", OrderSide.SELL, new BigDecimal("105.00"), new BigDecimal("10"), "trader-1");
         book.submitOrder(sell1);
-
-        Order buy1 = new Order("TATA", OrderSide.BUY, new BigDecimal("100.00"), new BigDecimal("10"));
+        Order buy1 = new Order("TATA", OrderSide.BUY, new BigDecimal("100.00"), new BigDecimal("10"), "trader-1");
         List<Trade> trades = book.submitOrder(buy1);
-
         assertTrue(trades.isEmpty(), "No trade should happen when buy price is below the ask");
         assertEquals(new BigDecimal("100.00"), book.getBestBidPrice());
         assertEquals(new BigDecimal("105.00"), book.getBestAskPrice());
@@ -63,18 +59,24 @@ class OrderBookTest {
 
     @Test
     void shouldCancelRestingOrderSuccessfully() {
-        Order buy1 = new Order("TATA", OrderSide.BUY, new BigDecimal("99.00"), new BigDecimal("10"));
+        Order buy1 = new Order("TATA", OrderSide.BUY, new BigDecimal("99.00"), new BigDecimal("10"), "trader-1");
         book.submitOrder(buy1);
-
-        boolean cancelled = book.cancelOrder(buy1.getOrderId());
-
-        assertTrue(cancelled, "Cancel should succeed for an existing resting order");
-        assertNull(book.getBestBidPrice(), "Book should be empty after the only order is cancelled");
+        CancelResult result = book.cancelOrder(buy1.getOrderId(), "trader-1");
+        assertEquals(CancelResult.SUCCESS, result);
+        assertNull(book.getBestBidPrice());
     }
 
     @Test
-    void cancellingNonExistentOrderShouldReturnFalse() {
-        boolean cancelled = book.cancelOrder("some-fake-id");
-        assertFalse(cancelled);
+    void cancellingNonExistentOrderShouldReturnNotFound() {
+        CancelResult result = book.cancelOrder("some-fake-id", "trader-1");
+        assertEquals(CancelResult.NOT_FOUND, result);
+    }
+
+    @Test
+    void cancellingSomeoneElsesOrderShouldReturnForbidden() {
+        Order buy1 = new Order("TATA", OrderSide.BUY, new BigDecimal("99.00"), new BigDecimal("10"), "trader-1");
+        book.submitOrder(buy1);
+        CancelResult result = book.cancelOrder(buy1.getOrderId(), "trader-2");
+        assertEquals(CancelResult.FORBIDDEN, result);
     }
 }

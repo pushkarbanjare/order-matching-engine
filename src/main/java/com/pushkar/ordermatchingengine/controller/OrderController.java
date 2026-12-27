@@ -13,10 +13,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.pushkar.ordermatchingengine.dto.OrderRequest;
 import com.pushkar.ordermatchingengine.entity.TradeEntity;
+import com.pushkar.ordermatchingengine.model.CancelResult;
 import com.pushkar.ordermatchingengine.model.Order;
 import com.pushkar.ordermatchingengine.model.OrderBook;
 import com.pushkar.ordermatchingengine.model.Trade;
@@ -38,7 +40,7 @@ public class OrderController {
 
     @PostMapping 
     public ResponseEntity<Map<String, Object>> submitOrder(@Valid @RequestBody OrderRequest request) {
-        Order order = new Order(request.getSymbol(), request.getSide(), request.getPrice(), request.getQuantity());
+        Order order = new Order(request.getSymbol(), request.getSide(), request.getPrice(), request.getQuantity(), request.getOwnerId());
         List<Trade> trades = orderBookService.submitOrder(order);
 
         for(Trade trade : trades) {
@@ -61,9 +63,13 @@ public class OrderController {
     }
 
     @DeleteMapping("/{symbol}/{orderId}")
-    public ResponseEntity<Void> cancelOrder(@PathVariable String symbol, @PathVariable String orderId) {
-        boolean cancelled = orderBookService.cancelOrder(symbol, orderId);
-        return cancelled ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    public ResponseEntity<Void> cancelOrder(@PathVariable String symbol, @PathVariable String orderId, @RequestParam String ownerId) {
+        CancelResult result = orderBookService.cancelOrder(symbol, orderId, ownerId);
+        return switch (result) {
+            case SUCCESS -> ResponseEntity.noContent().build();
+            case NOT_FOUND -> ResponseEntity.notFound().build();
+            case FORBIDDEN -> ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        };
     }
 
     @GetMapping("/{symbol}/book")

@@ -14,6 +14,9 @@ import lombok.Setter;
 @Setter 
 public class OrderRequest {
 
+    @NotBlank(message = "ownerId is required")
+    private String ownerId;
+
     @NotBlank(message = "symbol is required")
     private String symbol;
 

@@ -6,6 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Service;
 
+import com.pushkar.ordermatchingengine.model.CancelResult;
 import com.pushkar.ordermatchingengine.model.Order;
 import com.pushkar.ordermatchingengine.model.OrderBook;
 import com.pushkar.ordermatchingengine.model.Trade;
@@ -19,10 +20,10 @@ public class OrderBookService {
         return book.submitOrder(order);
     }
 
-    public boolean cancelOrder(String symbol, String orderId) {
+    public CancelResult cancelOrder(String symbol, String orderId, String ownerId) {
         OrderBook book = books.get(symbol);
-        if(book == null) return false;
-        return book.cancelOrder(orderId);
+        if(book == null) return CancelResult.NOT_FOUND;
+        return book.cancelOrder(orderId, ownerId);
     }
 
     public OrderBook getBook(String symbol) {

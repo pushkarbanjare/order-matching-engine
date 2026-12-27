@@ -10,6 +10,7 @@ import lombok.Setter;
 @Getter 
 @Setter 
 public class Order {
+    private final String ownerId;
     private final String orderId;
     private final String symbol;
     private final OrderSide side;
@@ -17,7 +18,8 @@ public class Order {
     private BigDecimal quantity;
     private final Instant timestamp;
 
-    public Order(String symbol, OrderSide side, BigDecimal price, BigDecimal quantity) {
+    public Order(String symbol, OrderSide side, BigDecimal price, BigDecimal quantity, String ownerId) {
+        this.ownerId = ownerId;
         this.orderId = UUID.randomUUID().toString();
         this.symbol = symbol;
         this.side = side;
